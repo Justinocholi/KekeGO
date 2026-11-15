@@ -6,7 +6,7 @@ import { Header } from "../../src/components/Header";
 import { StatusChip } from "../../src/components/StatusChip";
 import { EmptyState } from "../../src/components/EmptyState";
 import { apiRequest } from "../../src/lib/api";
-import { RefreshCw, Car } from "lucide-react";
+import { RefreshCw, Car, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
 
 interface VehicleRecord {
   id: string;
@@ -27,6 +27,7 @@ interface VehicleRecord {
 export default function VehiclesPage() {
   const [vehicles, setVehicles] = useState<VehicleRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   const fetchVehicles = async () => {
     setLoading(true);
@@ -44,6 +45,21 @@ export default function VehiclesPage() {
   useEffect(() => {
     void fetchVehicles();
   }, []);
+
+  const handleUpdateVehicle = async (vehicleId: string, isVerified: boolean, isActive: boolean) => {
+    setActionLoadingId(vehicleId);
+    try {
+      await apiRequest(`/admin/vehicles/${vehicleId}/verification`, {
+        method: "PATCH",
+        body: JSON.stringify({ isVerified, isActive }),
+      });
+      await fetchVehicles();
+    } catch (err) {
+      alert(`Vehicle update failed: ${err instanceof Error ? err.message : "Error"}`);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 flex">
@@ -89,35 +105,78 @@ export default function VehiclesPage() {
                       <th className="py-3.5 px-6">Color</th>
                       <th className="py-3.5 px-6">Assigned Driver</th>
                       <th className="py-3.5 px-6">Fleet Operator</th>
-                      <th className="py-3.5 px-6">Inspection Status</th>
+                      <th className="py-3.5 px-6">Status</th>
+                      <th className="py-3.5 px-6 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
-                    {vehicles.map((v) => (
-                      <tr key={v.id} className="hover:bg-slate-800/30 transition">
-                        <td className="py-4 px-6 font-mono font-bold text-amber-400 flex items-center space-x-2">
-                          <Car className="w-4 h-4 text-slate-500" />
-                          <span>{v.plateNumber}</span>
-                        </td>
-                        <td className="py-4 px-6 text-white font-medium">
-                          {v.make} {v.model} {v.year ? `(${v.year})` : ""}
-                        </td>
-                        <td className="py-4 px-6 text-slate-300">
-                          <span className="inline-block w-2.5 h-2.5 rounded-full mr-2 bg-amber-400" />
-                          {v.color}
-                        </td>
-                        <td className="py-4 px-6 text-slate-200">
-                          <div>{v.driverName}</div>
-                          <div className="text-[11px] font-mono text-slate-400">{v.driverPhone}</div>
-                        </td>
-                        <td className="py-4 px-6 text-slate-300">
-                          {v.partnerName}
-                        </td>
-                        <td className="py-4 px-6">
-                          <StatusChip status={v.isVerified ? "VERIFIED" : "PENDING_REVIEW"} />
-                        </td>
-                      </tr>
-                    ))}
+                    {vehicles.map((v) => {
+                      const isActing = actionLoadingId === v.id;
+                      return (
+                        <tr key={v.id} className="hover:bg-slate-800/30 transition">
+                          <td className="py-4 px-6 font-mono font-bold text-amber-400 flex items-center space-x-2">
+                            <Car className="w-4 h-4 text-slate-500" />
+                            <span>{v.plateNumber}</span>
+                          </td>
+                          <td className="py-4 px-6 text-white font-medium">
+                            {v.make} {v.model} {v.year ? `(${v.year})` : ""}
+                          </td>
+                          <td className="py-4 px-6 text-slate-300">
+                            <span className="inline-block w-2.5 h-2.5 rounded-full mr-2 bg-amber-400" />
+                            {v.color}
+                          </td>
+                          <td className="py-4 px-6 text-slate-200">
+                            <div>{v.driverName}</div>
+                            <div className="text-[11px] font-mono text-slate-400">{v.driverPhone}</div>
+                          </td>
+                          <td className="py-4 px-6 text-slate-300">
+                            {v.partnerName}
+                          </td>
+                          <td className="py-4 px-6 space-y-1">
+                            <StatusChip status={v.isVerified ? "VERIFIED" : "PENDING_REVIEW"} />
+                            {!v.isActive && (
+                              <div>
+                                <span className="text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full">
+                                  SUSPENDED
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-4 px-6 text-right space-x-2">
+                            {!v.isVerified && (
+                              <button
+                                disabled={isActing}
+                                onClick={() => handleUpdateVehicle(v.id, true, true)}
+                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-slate-950 font-bold rounded-lg text-[11px] transition inline-flex items-center space-x-1"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Approve</span>
+                              </button>
+                            )}
+
+                            {v.isActive ? (
+                              <button
+                                disabled={isActing}
+                                onClick={() => handleUpdateVehicle(v.id, v.isVerified, false)}
+                                className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold rounded-lg text-[11px] transition inline-flex items-center space-x-1"
+                              >
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                <span>Suspend</span>
+                              </button>
+                            ) : (
+                              <button
+                                disabled={isActing}
+                                onClick={() => handleUpdateVehicle(v.id, true, true)}
+                                className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 font-semibold rounded-lg text-[11px] transition inline-flex items-center space-x-1"
+                              >
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                                <span>Reactivate</span>
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

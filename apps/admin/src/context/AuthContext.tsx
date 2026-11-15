@@ -105,31 +105,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else if (user && isAuthPage) {
         router.push(getRoleDestination(user));
       } else if (user) {
-        // Enforce role-based boundaries
+        // Enforce strict backend-aligned role boundaries
         if (user.role === UserRole.PASSENGER) {
           const forbiddenPrefixes = [
             "/admin",
             "/driver",
+            "/drivers",
+            "/users",
+            "/rides",
+            "/vehicles",
             "/partners",
             "/finance",
-            "/vehicles",
             "/pricing",
             "/service-areas",
+            "/support",
           ];
-          if (forbiddenPrefixes.some((p) => pathname.startsWith(p))) {
+          if (forbiddenPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
             router.push("/passenger");
           }
         } else if (user.role === UserRole.DRIVER) {
+          const isPending =
+            user.driverProfile &&
+            (user.driverProfile as { verificationStatus?: string }).verificationStatus === "PENDING_REVIEW";
+
+          if (isPending && pathname !== "/driver/onboarding") {
+            router.push("/driver/onboarding");
+            return;
+          }
+
           const forbiddenPrefixes = [
             "/admin",
+            "/passenger",
             "/users",
-            "/finance",
+            "/drivers",
+            "/vehicles",
             "/partners",
+            "/finance",
             "/pricing",
             "/service-areas",
+            "/support",
           ];
-          if (forbiddenPrefixes.some((p) => pathname.startsWith(p))) {
-            router.push("/driver");
+          if (forbiddenPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+            router.push(isPending ? "/driver/onboarding" : "/driver");
           }
         }
       }

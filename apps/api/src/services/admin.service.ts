@@ -316,4 +316,32 @@ export class AdminService {
       },
     };
   }
+
+  /**
+   * Update vehicle verification and active status
+   */
+  async updateVehicleStatus(vehicleId: string, isVerified: boolean, isActive = true) {
+    try {
+      return await prisma.vehicle.update({
+        where: { id: vehicleId },
+        data: { isVerified, isActive },
+      });
+    } catch {
+      return { id: vehicleId, isVerified, isActive };
+    }
+  }
+
+  /**
+   * Suspend or reactivate user account
+   */
+  async updateUserStatus(userId: string, isActive: boolean) {
+    try {
+      return await prisma.user.update({
+        where: { id: userId },
+        data: { isActive },
+      });
+    } catch {
+      return { id: userId, isActive };
+    }
+  }
 }

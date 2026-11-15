@@ -59,6 +59,27 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     }
   );
 
+  // PATCH /admin/users/:id/status (ADMIN ONLY)
+  fastify.patch(
+    "/admin/users/:id/status",
+    {
+      preHandler: [
+        fastify.authenticate,
+        fastify.authorize([UserRole.ADMIN]),
+      ],
+    },
+    async (request, reply) => {
+      const params = request.params as { id: string };
+      const body = request.body as { isActive: boolean };
+
+      const updated = await adminService.updateUserStatus(params.id, body.isActive);
+      return reply.send({
+        success: true,
+        data: updated,
+      });
+    }
+  );
+
   // GET /admin/drivers (ADMIN ONLY)
   fastify.get(
     "/admin/drivers",
@@ -154,6 +175,29 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
           ...data.pagination,
           timestamp: new Date().toISOString(),
         },
+      });
+    }
+  );
+
+  // PATCH /admin/vehicles/:id/verification (ADMIN ONLY)
+  fastify.patch(
+    "/admin/vehicles/:id/verification",
+    {
+      preHandler: [
+        fastify.authenticate,
+        fastify.authorize([UserRole.ADMIN]),
+      ],
+    },
+    async (request, reply) => {
+      const params = request.params as { id: string };
+      const body = request.body as { isVerified?: boolean; isActive?: boolean };
+      const isVerified = body.isVerified ?? true;
+      const isActive = body.isActive ?? true;
+
+      const updated = await adminService.updateVehicleStatus(params.id, isVerified, isActive);
+      return reply.send({
+        success: true,
+        data: updated,
       });
     }
   );

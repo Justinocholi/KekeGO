@@ -6,7 +6,7 @@ import { Header } from "../../src/components/Header";
 import { StatusChip } from "../../src/components/StatusChip";
 import { EmptyState } from "../../src/components/EmptyState";
 import { apiRequest } from "../../src/lib/api";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, AlertTriangle, ShieldCheck } from "lucide-react";
 
 interface UserRecord {
   id: string;
@@ -43,6 +43,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRole, setSelectedRole] = useState("");
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -63,6 +64,21 @@ export default function UsersPage() {
   useEffect(() => {
     void fetchUsers();
   }, [fetchUsers]);
+
+  const handleToggleActive = async (userId: string, currentActive: boolean) => {
+    setActionLoadingId(userId);
+    try {
+      await apiRequest(`/admin/users/${userId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: !currentActive }),
+      });
+      await fetchUsers();
+    } catch (err) {
+      alert(`User status update failed: ${err instanceof Error ? err.message : "Error"}`);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 flex">
@@ -126,42 +142,79 @@ export default function UsersPage() {
                       <th className="py-3.5 px-6">Email Address</th>
                       <th className="py-3.5 px-6">Platform Role</th>
                       <th className="py-3.5 px-6">Activity / Rating</th>
-                      <th className="py-3.5 px-6">Registered At</th>
+                      <th className="py-3.5 px-6">Account Status</th>
+                      <th className="py-3.5 px-6 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
-                    {users.map((user) => (
-                      <tr key={user.id} className="hover:bg-slate-800/30 transition">
-                        <td className="py-4 px-6 font-semibold text-white">
-                          {user.firstName} {user.lastName}
-                        </td>
-                        <td className="py-4 px-6 font-mono text-slate-300">
-                          {user.phoneNumber}
-                        </td>
-                        <td className="py-4 px-6 text-slate-400">
-                          {user.email || <span className="italic text-slate-400">Not set</span>}
-                        </td>
-                        <td className="py-4 px-6">
-                          <StatusChip status={user.role} />
-                        </td>
-                        <td className="py-4 px-6">
-                          {user.driverProfile ? (
-                            <span className="text-amber-400 font-mono">
-                              ⭐ {Number(user.driverProfile.rating).toFixed(1)} ({user.driverProfile.totalTrips} trips)
+                    {users.map((user) => {
+                      const isActing = actionLoadingId === user.id;
+                      return (
+                        <tr key={user.id} className="hover:bg-slate-800/30 transition">
+                          <td className="py-4 px-6 font-semibold text-white">
+                            {user.firstName} {user.lastName}
+                          </td>
+                          <td className="py-4 px-6 font-mono text-slate-300">
+                            {user.phoneNumber}
+                          </td>
+                          <td className="py-4 px-6 text-slate-400">
+                            {user.email || <span className="italic text-slate-400">Not set</span>}
+                          </td>
+                          <td className="py-4 px-6">
+                            <StatusChip status={user.role} />
+                          </td>
+                          <td className="py-4 px-6">
+                            {user.driverProfile ? (
+                              <span className="text-amber-400 font-mono">
+                                ⭐ {Number(user.driverProfile.rating).toFixed(1)} ({user.driverProfile.totalTrips} trips)
+                              </span>
+                            ) : user.passengerProfile ? (
+                              <span className="text-slate-300 font-mono">
+                                {user.passengerProfile.totalRides} rides
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">Admin Staff</span>
+                            )}
+                          </td>
+                          <td className="py-4 px-6">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                user.isActive
+                                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                                  : "bg-rose-500/20 text-rose-300 border-rose-500/30"
+                              }`}
+                            >
+                              {user.isActive ? "ACTIVE" : "SUSPENDED"}
                             </span>
-                          ) : user.passengerProfile ? (
-                            <span className="text-slate-300 font-mono">
-                              {user.passengerProfile.totalRides} rides
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">Admin Staff</span>
-                          )}
-                        </td>
-                        <td className="py-4 px-6 text-slate-400 font-mono text-[11px]">
-                          {new Date(user.createdAt).toLocaleDateString()}
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="py-4 px-6 text-right">
+                            {user.role !== "ADMIN" && (
+                              <button
+                                disabled={isActing}
+                                onClick={() => handleToggleActive(user.id, user.isActive)}
+                                className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition inline-flex items-center space-x-1 ${
+                                  user.isActive
+                                    ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30"
+                                    : "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30"
+                                }`}
+                              >
+                                {user.isActive ? (
+                                  <>
+                                    <AlertTriangle className="w-3.5 h-3.5" />
+                                    <span>Suspend</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ShieldCheck className="w-3.5 h-3.5" />
+                                    <span>Reactivate</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
