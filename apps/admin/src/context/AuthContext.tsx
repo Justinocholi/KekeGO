@@ -28,6 +28,7 @@ interface AuthContextType {
 }
 
 const PUBLIC_ROUTES = [
+  "/passenger", "/driver",
   "/",
   "/how-it-works",
   "/become-a-driver",

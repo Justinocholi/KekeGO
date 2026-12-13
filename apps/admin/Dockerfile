@@ -2,7 +2,7 @@
 # KEKEGO ADMIN — Multi-Stage Production Dockerfile (Next.js)
 # ==============================================================================
 
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 RUN apk add --no-cache libc6-compat dumb-init
 RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 WORKDIR /app
@@ -49,6 +49,8 @@ COPY --from=builder /app/packages ./packages
 COPY --from=builder /app/apps/admin ./apps/admin
 
 # Switch to unprivileged user
+RUN mkdir -p /data && chown nextjs:nodejs /data
+ENV KEKE_DATA_DIR=/data
 USER nextjs
 
 EXPOSE 3000

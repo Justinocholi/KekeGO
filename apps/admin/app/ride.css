@@ -1,0 +1,384 @@
+@font-face {
+  font-family: Manrope;
+  src: url(/manrope.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+.rideApp {
+  color: #161813;
+  background: #fff;
+  min-height: 100svh;
+  font:
+    600 16px/1.5 Manrope,
+    sans-serif;
+  --yellow: #ffca16;
+}
+.rideApp header {
+  border-bottom: 1px solid #ecece8;
+}
+.rideApp .bar,
+.rideApp main {
+  margin: auto;
+  width: 89%;
+  max-width: 1440px;
+  display: flex;
+}
+.rideApp .bar {
+  height: 86px;
+  align-items: center;
+  gap: 6vw;
+  position: relative;
+  z-index: 3;
+}
+.rideApp .brand {
+  font-size: 32px;
+  letter-spacing: -2px;
+  font-weight: 800;
+  line-height: 1;
+}
+.rideApp .brand span {
+  color: #e7a900;
+  font-style: italic;
+}
+.rideApp nav,
+.rideApp .drive,
+.rideApp .area,
+.rideApp .back,
+.rideApp .contact,
+.rideApp aside span,
+.rideApp .benefits,
+.rideApp .benefits span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rideApp nav {
+  gap: 38px;
+  color: #60615d;
+  font-size: 15px;
+  height: 100%;
+}
+.rideApp nav button {
+  height: 100%;
+  position: relative;
+}
+.rideApp .selected {
+  color: #111;
+  font-weight: 800;
+}
+.rideApp .selected:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--yellow);
+  border-radius: 8px;
+}
+.rideApp .drive {
+  margin-left: auto;
+  background: #191b17;
+  color: white;
+  font-size: 14px;
+  padding: 13px 20px;
+  border-radius: 28px;
+  font-weight: 700;
+}
+.rideApp .menu {
+  display: none;
+}
+.rideApp main {
+  padding: clamp(28px, 4.5vh, 55px) 0;
+  gap: 5%;
+  min-height: calc(100svh - 87px);
+}
+.rideApp section {
+  display: flex;
+  align-items: center;
+  width: 45%;
+  padding: 30px 0 36px 2%;
+}
+.rideApp .panel {
+  width: 100%;
+  max-width: 475px;
+}
+.rideApp aside {
+  flex: 1;
+  position: relative;
+  background: url(/keke.webp) center 55% / cover;
+  min-height: 570px;
+  border-radius: 30px;
+}
+.rideApp aside span {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  color: white;
+  background: #171914a8;
+  backdrop-filter: blur(12px);
+  padding: 10px 16px;
+  border-radius: 24px;
+  font-size: 13px;
+}
+.rideApp .area {
+  position: relative;
+  width: max-content;
+  font-size: 14px;
+  font-weight: 750;
+  margin-bottom: 26px;
+  border: 1px solid #e4e4de;
+  padding: 10px 15px;
+  border-radius: 24px;
+}
+.rideApp .area select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.rideApp .area:focus-within {
+  outline: 2px solid #e9ae00;
+}
+.rideApp h1 {
+  font-size: clamp(36px, 3.6vw, 58px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.13;
+  margin: 0 0 18px;
+}
+.rideApp h1.hero {
+  font-size: clamp(46px, 5.3vw, 79px);
+  white-space: nowrap;
+}
+.rideApp em {
+  font-style: normal;
+  position: relative;
+  isolation: isolate;
+}
+.rideApp em:after {
+  content: "";
+  position: absolute;
+  bottom: 3%;
+  left: 0;
+  width: 103%;
+  height: 12%;
+  background: var(--yellow);
+  border-radius: 80% 35%;
+  transform: rotate(-3deg);
+  z-index: -1;
+}
+.rideApp p {
+  color: #676963;
+  font-weight: 500;
+  font-size: 17px;
+  margin: 12px 0 30px;
+}
+.rideApp .stops {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  margin: 34px 0 20px;
+}
+.rideApp .stop,
+.rideApp input {
+  display: flex;
+  align-items: center;
+  background: #f5f5f2;
+  border-radius: 15px;
+  position: relative;
+  height: 68px;
+  width: 100%;
+}
+.rideApp .stop select {
+  appearance: none;
+  padding: 0 62px 0 54px;
+  cursor: pointer;
+  color: #6a6d66;
+  width: 100%;
+  height: 100%;
+  background: none;
+  border-radius: 15px;
+  font-size: 16px;
+}
+.rideApp .stop select.filled {
+  color: #171815;
+}
+.rideApp i {
+  position: absolute;
+  left: 22px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.rideApp .dot {
+  border-radius: 50%;
+  border: 4px solid #191b17;
+}
+.rideApp .square {
+  background: #ffca16;
+  border: 2px solid #191b17;
+  border-radius: 3px;
+}
+.rideApp .stops:after {
+  content: "";
+  position: absolute;
+  left: 28px;
+  top: 46px;
+  height: 54px;
+  border-left: 2px dotted #aaa;
+  pointer-events: none;
+}
+.rideApp .swap {
+  position: absolute;
+  top: 50%;
+  right: 17px;
+  transform: translateY(-50%);
+  background: white;
+  box-shadow: 0 1px 6px #0001;
+  border: 1px solid #e8e8e2;
+  padding: 12px;
+  border-radius: 50%;
+}
+.rideApp .go {
+  width: 100%;
+  padding: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 15px;
+  background: var(--yellow);
+  font-size: 17px;
+  font-weight: 800;
+  margin: 16px 0;
+}
+.rideApp .go:hover {
+  background: #f6bc00;
+}
+.rideApp button:disabled {
+  opacity: 0.6;
+}
+.rideApp .benefits {
+  justify-content: center;
+  gap: 26px;
+  font-size: 13px;
+  color: #676963;
+  margin-top: 25px;
+}
+.rideApp .benefits svg {
+  width: 18px;
+}
+.rideApp input {
+  padding: 0 18px;
+  height: 56px;
+  margin: 12px 0;
+}
+.rideApp .journey,
+.rideApp article {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #f6f6f3;
+  display: grid;
+  gap: 7px;
+  margin: 16px 0;
+}
+.rideApp article .journey {
+  margin: 0;
+  padding: 0;
+}
+.rideApp .list {
+  max-height: 48vh;
+  overflow: auto;
+}
+.rideApp small {
+  color: #686963;
+}
+.rideApp .contact,
+.rideApp .back {
+  margin: 20px 0;
+}
+.rideApp .cancel,
+.rideApp [role="alert"] {
+  color: #ac3220;
+}
+.rideApp h3 {
+  font-weight: 800;
+}
+.rideApp .tips p {
+  font-size: 15px;
+  margin: 6px 0 20px;
+}
+@media (max-width: 850px) {
+  .rideApp .bar {
+    height: 72px;
+    gap: 16px;
+  }
+  .rideApp .brand {
+    font-size: 27px;
+  }
+  .rideApp .drive {
+    font-size: 12px;
+    padding: 10px 14px;
+  }
+  .rideApp .menu {
+    display: block;
+  }
+  .rideApp nav {
+    display: none;
+  }
+  .rideApp nav.open {
+    display: flex;
+    position: absolute;
+    top: 100%;
+    background: white;
+    width: 100%;
+    height: 65px;
+    justify-content: space-around;
+    gap: 10px;
+    box-shadow: 0 8px 12px #0001;
+  }
+  .rideApp main {
+    display: block;
+    max-width: 550px;
+    padding: 0 0 24px;
+  }
+  .rideApp section {
+    padding: 36px 0;
+    width: 100%;
+  }
+  .rideApp .panel {
+    max-width: none;
+  }
+  .rideApp h1.hero {
+    font-size: clamp(40px, 12vw, 62px);
+    margin-bottom: 12px;
+  }
+  .rideApp p {
+    font-size: 15px;
+    margin-bottom: 20px;
+  }
+  .rideApp .area {
+    margin-bottom: 18px;
+  }
+  .rideApp .stops {
+    margin-top: 24px;
+  }
+  .rideApp .benefits {
+    gap: 16px;
+    font-size: 12px;
+    margin-top: 16px;
+  }
+  .rideApp aside {
+    min-height: 0;
+    aspect-ratio: 1.15;
+    background-position: 50% 55%;
+    border-radius: 20px;
+  }
+  .rideApp aside span {
+    left: 14px;
+    bottom: 14px;
+    font-size: 11px;
+  }
+}

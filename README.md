@@ -2,6 +2,25 @@
 
 > On-demand commercial tricycle (Keke Napep) hailing, charter, and delivery platform for the Nigerian market, starting in Nasarawa State.
 
+## Web booking pilot
+
+Use Node 24 and pnpm 10.33.0. From the repository root run:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @kekego/shared build
+pnpm --filter @kekego/validation build
+pnpm dev:admin
+```
+
+The Next.js app serves booking at `/`, dispatch at `/driver`, and the shared trip endpoint at `/api/trips`. Its cash booking flow runs independently of the Fastify and Prisma services. Use a single instance and persist the writable SQLite directory (`apps/admin/.keke-data` by default, `KEKE_DATA_DIR` to override, or mount a writable volume at `/data` in the admin container). Protect it as it contains phone numbers and trip records.
+
+Set server-only `KEKE_DRIVERS` in `apps/admin/.env.local` or the host environment to a JSON array of approved drivers. Each object needs string fields `name`, `phone`, `plate`, `zone` and `code`. Use a unique plate and a unique random access code per driver generated with `openssl rand -hex 24`. Share each code privately. Restart after changing the roster. The plate identifies the driver's trip history. An empty roster leaves requests unmatched.
+
+For a trial use separate browser profiles. Sign in at `/driver` and go online. In the rider profile choose the driver's zone, two stops and a phone number. Request the ride, accept it as the driver and mark arrival. Read the PIN from the rider screen to start the trip. Confirm cash collection at the destination. The rider's history is tied to that browser's cookie.
+
+The eight proposed zones, stops and provisional ₦700 flat fare are in `apps/admin/src/lib/trips.ts`. Confirm local permissions, stops and pricing before taking public bookings. The pilot uses manual trip status updates and cash, with no GPS tracking or payment processing.
+
 ## Monorepo Architecture
 
 ```text

@@ -3,8 +3,8 @@ import { AuthProvider } from "../src/context/AuthContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kekego — Operations & Admin Portal",
-  description: "Administrative control center for Kekego mobility platform in Nasarawa State, Nigeria",
+  title: "KekeGO — Book a keke in Nasarawa and Abuja",
+  description: "Book a local keke ride in Nasarawa and Abuja, Nigeria.",
 };
 
 export default function RootLayout({

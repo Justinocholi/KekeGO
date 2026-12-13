@@ -33,3 +33,6 @@ Thumbs.db
 # Coverage & Tests
 coverage/
 .nyc_output/
+
+# Local web dispatch
+.keke-data/
