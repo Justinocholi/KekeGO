@@ -2,6 +2,14 @@
 
 > On-demand commercial tricycle (Keke Napep) hailing, charter, and delivery platform for the Nigerian market, starting in Nasarawa State.
 
+## Deploy the React web app on Vercel
+
+Import the repository with the **Next.js** preset, Node 24, and the repository root (`.`) as Root Directory. Clear dashboard overrides for install, build and output so Vercel uses `vercel.json`. The web build runs `pnpm run build:web`, compiles the shared packages and emits `apps/admin/.next`. The full monorepo build additionally requires Prisma generation for the independent API.
+
+For bookings, create a Turso database and add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as server-side Vercel environment variables. Configure `KEKE_DRIVERS` as described below. Use separate databases for preview and production and redeploy after changing variables. The first request creates the trip tables. Existing local rides stay in the local SQLite file unless migrated separately.
+
+Verify the home page and `/driver`. A JSON POST to `/api/trips` with body `{"action":"refresh"}` should return HTTP 200 with history and offers. A 503 indicates missing or unavailable trip storage. The separate operations dashboard also requires `NEXT_PUBLIC_API_URL` pointing to the deployed Fastify service.
+
 ## Web booking pilot
 
 Use Node 24 and pnpm 10.33.0. From the repository root run:

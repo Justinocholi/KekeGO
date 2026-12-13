@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomInt, randomUUID, createHash } from "node:crypto";
+import {
+  createClient,
+  type Client,
+  type InValue,
+  type Transaction,
+} from "@libsql/client";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fare, zones } from "../../../src/lib/trips";
@@ -14,21 +20,23 @@ type Driver = {
 };
 const fingerprint = (value: string) =>
   createHash("sha256").update(value).digest("hex");
-function database() {
+let connection: Promise<Client> | undefined;
+async function database() {
+  const url = process.env.TURSO_DATABASE_URL;
   const dir = process.env.KEKE_DATA_DIR || join(process.cwd(), ".keke-data");
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const { DatabaseSync } = process.getBuiltinModule(
-    "node:sqlite",
-  ) as typeof import("node:sqlite");
-  const db = new DatabaseSync(join(dir, "rides.sqlite"));
-  db.exec(`PRAGMA busy_timeout=5000;
- CREATE TABLE IF NOT EXISTS rides (
+  if (!url) mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const client = createClient(
+    url
+      ? { url, authToken: process.env.TURSO_AUTH_TOKEN }
+      : { url: "file:" + join(dir, "rides.sqlite") },
+  );
+  await client.executeMultiple(` CREATE TABLE IF NOT EXISTS rides (
  id TEXT PRIMARY KEY,rider TEXT,driver TEXT,zone TEXT,pickup TEXT,destination TEXT,
  riderName TEXT,riderPhone TEXT,driverName TEXT,driverPhone TEXT,plate TEXT,
  price INTEGER,created INTEGER,status TEXT,pin TEXT, attempts INTEGER DEFAULT 0);
  CREATE UNIQUE INDEX IF NOT EXISTS active_rider ON rides(rider) WHERE status IN ('waiting','accepted','arrived','riding');
  CREATE UNIQUE INDEX IF NOT EXISTS active_driver ON rides(driver) WHERE status IN ('accepted','arrived','riding');`);
-  return db;
+  return client;
 }
 const failure = (error: string, status = 400) =>
   NextResponse.json({ error }, { status });
@@ -59,17 +67,37 @@ export async function POST(req: NextRequest) {
   if (action === "signin" && !profile)
     return failure("Check your driver access code with your dispatcher.", 403);
   const driver = profile ? fingerprint(profile.plate) : "";
-  const db = database();
+  if (
+    process.env.VERCEL &&
+    (!process.env.TURSO_DATABASE_URL || !process.env.TURSO_AUTH_TOKEN)
+  ) {
+    return failure(
+      "Ride booking is unavailable until the trip database is connected.",
+      503,
+    );
+  }
+  let db: Transaction | undefined;
   try {
-    db.exec("BEGIN IMMEDIATE");
-    db.prepare(
+    connection ??= database().catch((error) => {
+      connection = undefined;
+      throw error;
+    });
+    const client = await connection;
+    const tx = await client.transaction("write");
+    db = tx;
+    const run = (sql: string, ...args: InValue[]) => tx.execute({ sql, args });
+    const rows = async (sql: string, ...args: InValue[]) =>
+      (await run(sql, ...args)).rows;
+    await run(
       "UPDATE rides SET status='expired' WHERE status='waiting' AND created<?",
-    ).run(Date.now() - 900000);
+      Date.now() - 900000,
+    );
     const owner = driving ? "driver" : "rider";
     const key = driving ? driver : rider;
-    const current = () =>
-      db.prepare(`SELECT * FROM rides WHERE ${owner}=? AND ${active}`).get(key);
-    const trip = current();
+    const [trip] = await rows(
+      `SELECT * FROM rides WHERE ${owner}=? AND ${active}`,
+      key,
+    );
     if (driving && !profile && action !== "refresh" && action !== "signout")
       return failure("Sign in again.", 403);
     if (action === "request" && !driving) {
@@ -89,9 +117,8 @@ export async function POST(req: NextRequest) {
       )
         return failure("Enter your name and 11-digit Nigerian phone number.");
       if (trip) return failure("You have an active trip.", 409);
-      db.prepare(
+      await run(
         "INSERT INTO rides (id,rider,zone,pickup,destination,riderName,riderPhone,price,created,status,pin) VALUES(?,?,?,?,?,?,?,?,?,'waiting',?)",
-      ).run(
         randomUUID(),
         rider,
         zone,
@@ -107,11 +134,9 @@ export async function POST(req: NextRequest) {
       if (
         trip ||
         typeof id !== "string" ||
-        !db
-          .prepare(
+        !(
+          await run(
             "UPDATE rides SET driver=?,driverName=?,driverPhone=?,plate=?,status='accepted' WHERE id=? AND status='waiting' AND zone=? AND rider<>?",
-          )
-          .run(
             driver,
             profile.name,
             profile.phone,
@@ -119,7 +144,8 @@ export async function POST(req: NextRequest) {
             id,
             profile.zone,
             rider,
-          ).changes
+          )
+        ).rowsAffected
       )
         return failure("This request is no longer available.", 409);
     } else if (!["refresh", "signin", "signout"].includes(action)) {
@@ -140,20 +166,26 @@ export async function POST(req: NextRequest) {
         next === "riding" &&
         (trip.pin !== body.pin || Number(trip.attempts) >= 5)
       ) {
-        db.prepare("UPDATE rides SET attempts=attempts+1 WHERE id=?").run(id);
-        db.exec("COMMIT");
+        await run("UPDATE rides SET attempts=attempts+1 WHERE id=?", id);
+        await tx.commit();
         return failure(
           Number(trip.attempts) >= 4
             ? "Too many attempts. Cancel and rebook."
             : "Incorrect pickup PIN.",
         );
       }
-      db.prepare("UPDATE rides SET status=? WHERE id=?").run(next, id);
+      await run("UPDATE rides SET status=? WHERE id=?", next, id);
     }
     const contact = driving
       ? "riderName,riderPhone"
       : "driverName,driverPhone,plate,pin";
     const signedOut = driving && (!profile || action === "signout");
+    const [activeTrip] = signedOut
+      ? []
+      : await rows(
+          `SELECT ${summary},${contact} FROM rides WHERE ${owner}=? AND ${active}`,
+          key,
+        );
     const data = signedOut
       ? { history: [], offers: [] }
       : {
@@ -161,26 +193,21 @@ export async function POST(req: NextRequest) {
             driving && profile
               ? { name: profile.name, plate: profile.plate, zone: profile.zone }
               : undefined,
-          active: db
-            .prepare(
-              `SELECT ${summary},${contact} FROM rides WHERE ${owner}=? AND ${active}`,
-            )
-            .get(key),
-          history: db
-            .prepare(
-              `SELECT ${summary} FROM rides WHERE ${owner}=? AND NOT (${active}) ORDER BY created DESC LIMIT 25`,
-            )
-            .all(key),
+          active: activeTrip,
+          history: await rows(
+            `SELECT ${summary} FROM rides WHERE ${owner}=? AND NOT (${active}) ORDER BY created DESC LIMIT 25`,
+            key,
+          ),
           offers:
-            driving && profile && body.online && !current()
-              ? db
-                  .prepare(
-                    `SELECT ${summary} FROM rides WHERE zone=? AND status='waiting' AND rider<>? ORDER BY created LIMIT 25`,
-                  )
-                  .all(profile.zone, rider)
+            driving && profile && body.online && !activeTrip
+              ? await rows(
+                  `SELECT ${summary} FROM rides WHERE zone=? AND status='waiting' AND rider<>? ORDER BY created LIMIT 25`,
+                  profile.zone,
+                  rider,
+                )
               : [],
         };
-    db.exec("COMMIT");
+    await tx.commit();
     const res = NextResponse.json(data);
     const opts = {
       httpOnly: true,
@@ -197,7 +224,16 @@ export async function POST(req: NextRequest) {
       });
     if (action === "signout") res.cookies.delete("keke-driver");
     return res;
+  } catch (error) {
+    console.error(
+      "Trip storage error",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return failure(
+      "Trip storage is temporarily unavailable. Please retry.",
+      503,
+    );
   } finally {
-    db.close();
+    if (db && !db.closed) await db.rollback();
   }
 }
