@@ -28,8 +28,6 @@ interface AuthContextType {
 }
 
 const PUBLIC_ROUTES = [
-  "/passenger", "/driver",
-  "/",
   "/how-it-works",
   "/become-a-driver",
   "/login",
@@ -56,6 +54,15 @@ export function getRoleDestination(user: AppUser): string {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  // Booking and dispatch use their own same-origin trip sessions.
+  if (pathname === "/" || pathname === "/passenger" || pathname === "/driver") {
+    return <>{children}</>;
+  }
+  return <AccountProvider>{children}</AccountProvider>;
+}
+
+function AccountProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();

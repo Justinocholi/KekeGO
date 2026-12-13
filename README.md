@@ -4,7 +4,7 @@
 
 ## Deploy the React web app on Vercel
 
-Import the repository with the **Next.js** preset, Node 24, and the repository root (`.`) as Root Directory. Clear dashboard overrides for install, build and output so Vercel uses `vercel.json`. The web build runs `pnpm run build:web`, compiles the shared packages and emits `apps/admin/.next`. The full monorepo build additionally requires Prisma generation for the independent API.
+Use one Vercel project for the rider page, driver dashboard and booking API. Import the repository with the **Next.js** preset, Node 24, and the repository root (`.`) as Root Directory. Clear dashboard overrides for install, build and output so Vercel uses `vercel.json`. The web build runs `pnpm run build:web`, compiles the shared packages and emits `apps/admin/.next`. The full monorepo build additionally requires Prisma generation for the independent API.
 
 For bookings, create a Turso database and add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as server-side Vercel environment variables. Configure `KEKE_DRIVERS` as described below. Use separate databases for preview and production and redeploy after changing variables. The first request creates the trip tables. Existing local rides stay in the local SQLite file unless migrated separately.
 
@@ -16,9 +16,7 @@ Use Node 24 and pnpm 10.33.0. From the repository root run:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @kekego/shared build
-pnpm --filter @kekego/validation build
-pnpm dev:admin
+pnpm dev
 ```
 
 The Next.js app serves booking at `/`, dispatch at `/driver`, and the shared trip endpoint at `/api/trips`. Its cash booking flow runs independently of the Fastify and Prisma services. Use a single instance and persist the writable SQLite directory (`apps/admin/.keke-data` by default, `KEKE_DATA_DIR` to override, or mount a writable volume at `/data` in the admin container). Protect it as it contains phone numbers and trip records.
@@ -50,7 +48,7 @@ kekego/
 └── package.json        # Root pnpm workspaces configuration
 ```
 
-## Quick Start
+## Optional Fastify API setup
 
 ### Prerequisites
 - Node.js >= 20 (v22.14.0 recommended)
@@ -77,8 +75,9 @@ pnpm --filter @kekego/api dev
 ```
 
 ## Available Scripts
-- `pnpm dev`: Runs development servers concurrently.
-- `pnpm build`: Builds all apps and packages.
+- `pnpm dev`: Starts the web app with its booking API.
+- `pnpm build` and `pnpm start`: Build and serve the web app.
+- `pnpm build:all`: Builds the shared libraries, database package, Fastify API and web app.
 - `pnpm lint`: Lints all code in the workspace.
 - `pnpm typecheck`: Runs strict TypeScript type-checking across all packages.
 - `pnpm test`: Runs test suites.

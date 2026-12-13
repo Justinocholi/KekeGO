@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "pnpm install --frozen-lockfile --filter kekego-monorepo --filter @kekego/admin...",
-  "buildCommand": "pnpm -w run build:web",
+  "installCommand": "npx --yes pnpm@10.33.0 install --frozen-lockfile --filter kekego-monorepo --filter @kekego/admin...",
+  "buildCommand": "npx --yes pnpm@10.33.0 -w run build:web",
   "outputDirectory": "apps/admin/.next"
 }

@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build",
+    "build:shared": "pnpm --filter @kekego/shared build && pnpm --filter @kekego/validation build",
+    "dev": "pnpm run build:shared && next dev -p 3000",
+    "build": "pnpm run build:shared && next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint",
-    "prebuild": "pnpm --filter @kekego/shared build && pnpm --filter @kekego/validation build"
+    "lint": "next lint"
   },
   "dependencies": {
     "@kekego/shared": "workspace:*",

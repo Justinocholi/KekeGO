@@ -22,8 +22,6 @@ COPY apps/admin/ ./apps/admin/
 RUN pnpm install --frozen-lockfile
 
 # Build shared packages & Admin Next.js app
-RUN pnpm -F @kekego/shared build
-RUN pnpm -F @kekego/validation build
 RUN pnpm -F @kekego/admin build
 
 # ------------------------------------------------------------------------------
