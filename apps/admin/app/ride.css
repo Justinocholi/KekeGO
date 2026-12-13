@@ -382,3 +382,20 @@
     font-size: 11px;
   }
 }
+.rideApp .nearby {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 16px;
+}
+.rideApp .nearby button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  width: fit-content;
+}
+.rideApp .journey a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}

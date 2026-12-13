@@ -46,7 +46,10 @@ declare
     when 'Keffi' then jsonb_build_array(
       'Keffi Main Market', 'NSUK Main Gate', 'Keffi Roundabout', 'Federal Medical Centre', 'Angwan Lambu')
     when 'Karu' then jsonb_build_array(
-      'Mararaba Market', 'Ado Junction', 'New Karu Market', 'Masaka Market', 'One Man Village')
+      'Mararaba Market', 'Ado Junction', 'New Karu Market', 'Masaka Market', 'One Man Village',
+      'Orange Market', 'New Nyanya', 'Karu Secretariat')
+    when 'Karu FCT' then jsonb_build_array(
+      'Karu Market', 'Karu General Hospital', 'Karu Site', 'Karu Roundabout', 'Jikwoyi Phase 1')
     when 'Akwanga' then jsonb_build_array(
       'Akwanga Market', 'Akwanga Roundabout', 'College of Education', 'Akwanga Motor Park')
     when 'Kubwa' then jsonb_build_array(

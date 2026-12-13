@@ -22,8 +22,37 @@ import {
   type Trip,
 } from "../src/lib/trips";
 import { auth, useAccount, Login, DriverApplication } from "./BookingAccount";
+import { Nearby, RoadEstimate } from "./Karu";
 import "./ride.css";
 
+function Directions({
+  zone,
+  pickup,
+  destination,
+}: {
+  zone: string;
+  pickup: string;
+  destination: string;
+}) {
+  const area = zones.find((z) => z.name === zone);
+  const place = (stop: string) =>
+    [stop, zone, area?.region, "Nigeria"].join(", ");
+  const params = new URLSearchParams({
+    api: "1",
+    origin: place(pickup),
+    destination: place(destination),
+    travelmode: "driving",
+  });
+  return (
+    <a
+      href={"https://www.google.com/maps/dir/?" + params}
+      target="_blank"
+      rel="noreferrer"
+    >
+      View directions ↗
+    </a>
+  );
+}
 function Route({ trip }: { trip: Trip }) {
   return (
     <div className="journey">
@@ -32,6 +61,7 @@ function Route({ trip }: { trip: Trip }) {
       <small>
         {trip.zone} · {money(trip.price)} cash
       </small>
+      <Directions {...trip} />
     </div>
   );
 }
@@ -58,7 +88,11 @@ function Booking({
     sessionStorage.removeItem("keke-selection");
     const [area, from, to] = saved.split("|");
     const selected = zones.find((z) => z.name === area);
-    if (selected?.stops.includes(from) && selected.stops.includes(to)) {
+    if (
+      from !== to &&
+      selected?.stops.includes(from) &&
+      selected.stops.includes(to)
+    ) {
       setZone(selected);
       setPickup(from);
       setDestination(to);
@@ -80,6 +114,8 @@ function Booking({
   const previous = useRef<string>();
   const trip = data.active;
   function navigate(name: string) {
+    if (name !== "quote" && !account)
+      sessionStorage.removeItem("keke-selection");
     setView(name);
     setMenu(false);
     setError("");
@@ -216,7 +252,7 @@ function Booking({
           </div>
         </>
       );
-    if (auth && !account && (driving || view === "history" || view === "quote"))
+    if (auth && !account && (driving || view === "history"))
       return account === undefined ? <p>Checking session…</p> : <Login />;
     if (view === "review" && data.applications)
       return (
@@ -427,45 +463,63 @@ function Booking({
           <button className="back" onClick={() => navigate("ride")}>
             <ArrowLeft size={17} /> Edit stops
           </button>
-          <h1>Confirm ride</h1>
+          {(!auth || account) && <h1>Confirm ride</h1>}
           <div className="journey">
             <strong>
               {pickup} → {destination}
             </strong>
-            <span>{money(fare)} · Cash at drop-off</span>
+            <span>
+              {zone.name}, {zone.region} · {money(fare)} cash at drop-off
+            </span>
+            {zone.nearby && (
+              <RoadEstimate pickup={pickup} destination={destination} />
+            )}
+            <Directions
+              zone={zone.name}
+              pickup={pickup}
+              destination={destination}
+            />
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              send("request", {
-                ...Object.fromEntries(new FormData(e.currentTarget)),
-                zone: zone.name,
-                pickup,
-                destination,
-              });
-            }}
-          >
-            <input
-              name="name"
-              autoComplete="given-name"
-              required
-              maxLength={50}
-              placeholder="Your first name"
-            />
-            <input
-              name="phone"
-              autoComplete="tel"
-              type="tel"
-              required
-              pattern="0[789][0-9]{9}"
-              title="11 digits starting with 07, 08 or 09"
-              placeholder="Phone number (08012345678)"
-            />
-            <small>Only your matched driver sees your name and number.</small>
-            <button className="go" disabled={busy}>
-              Request keke · {money(fare)} <ArrowRight />
-            </button>
-          </form>
+          {auth && !account ? (
+            account === undefined ? (
+              <p>Checking session…</p>
+            ) : (
+              <Login />
+            )
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send("request", {
+                  ...Object.fromEntries(new FormData(e.currentTarget)),
+                  zone: zone.name,
+                  pickup,
+                  destination,
+                });
+              }}
+            >
+              <input
+                name="name"
+                autoComplete="given-name"
+                required
+                maxLength={50}
+                placeholder="Your first name"
+              />
+              <input
+                name="phone"
+                autoComplete="tel"
+                type="tel"
+                required
+                pattern="0[789][0-9]{9}"
+                title="11 digits starting with 07, 08 or 09"
+                placeholder="Phone number (08012345678)"
+              />
+              <small>Only your matched driver sees your name and number.</small>
+              <button className="go" disabled={busy}>
+                Request keke · {money(fare)} <ArrowRight />
+              </button>
+            </form>
+          )}
         </>
       );
     return (
@@ -511,6 +565,16 @@ function Booking({
             navigate("quote");
           }}
         >
+          {zone.nearby && (
+            <Nearby
+              key={[zone.name, pickup, destination].join("|")}
+              stops={zone.stops}
+              choose={(stop) => {
+                setPickup(stop);
+                if (destination === stop) setDestination("");
+              }}
+            />
+          )}
           <div className="stops">
             {stopInput(true)}
             {stopInput(false)}

@@ -139,7 +139,9 @@ export function DriverApplication({
           Service area{" "}
           <select name="zone">
             {zones.map((z) => (
-              <option key={z.name}>{z.name}</option>
+              <option key={z.name} value={z.name}>
+                {z.name}, {z.region}
+              </option>
             ))}
           </select>
         </label>

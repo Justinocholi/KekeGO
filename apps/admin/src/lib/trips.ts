@@ -24,6 +24,7 @@ export const zones = [
   },
   {
     name: "Karu",
+    nearby: true,
     region: "Nasarawa",
     stops: [
       "Mararaba Market",
@@ -31,6 +32,21 @@ export const zones = [
       "New Karu Market",
       "Masaka Market",
       "One Man Village",
+      "Orange Market",
+      "New Nyanya",
+      "Karu Secretariat",
+    ],
+  },
+  {
+    name: "Karu FCT",
+    nearby: true,
+    region: "Abuja",
+    stops: [
+      "Karu Market",
+      "Karu General Hospital",
+      "Karu Site",
+      "Karu Roundabout",
+      "Jikwoyi Phase 1",
     ],
   },
   {

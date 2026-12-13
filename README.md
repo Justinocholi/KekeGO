@@ -38,7 +38,13 @@ Set server-only `KEKE_DRIVERS` in `apps/admin/.env.local` or the host environmen
 
 For a trial use separate browser profiles. Sign in at `/driver` and go online. In the rider profile choose the driver's zone, two stops and a phone number. Request the ride, accept it as the driver and mark arrival. Read the PIN from the rider screen to start the trip. Confirm cash collection at the destination. The rider's history is tied to that browser's cookie.
 
-The eight proposed zones, stops and provisional ₦700 flat fare are in `apps/admin/src/lib/trips.ts`. Confirm local permissions, stops and pricing before taking public bookings. The pilot uses manual trip status updates and cash, with no GPS tracking or payment processing.
+### Karu booking
+
+Karu (Nasarawa) and Karu FCT (Abuja) have separate driver queues. Existing Karu registrations stay in Nasarawa. Reapply the full Supabase setup SQL, including the updated dispatch function, before deploying these stops.
+
+On HTTPS, **Find nearest pickup** uses the browser Geolocation API once. Riders confirm a suggested stop within 3 km. Only approximate landmark coordinates go to the free [OSRM demo routing service](https://github.com/Project-OSRM/osrm-backend/blob/master/docs/http.md#route-service) from the browser. Driving times exclude traffic and driver arrival. An unavailable route never blocks booking. Validate the approximate landmark centres in `apps/admin/app/Karu.tsx` locally and provision a dedicated router before scaling beyond pilot traffic. Directions links open a landmark search in Google Maps.
+
+The nine proposed zones, stops and provisional ₦700 flat fare are in `apps/admin/src/lib/trips.ts`. Confirm local permissions, stops and pricing before taking public bookings. The pilot uses manual trip status updates and cash, with no continuous tracking or payment processing.
 
 ## Monorepo Architecture
 
