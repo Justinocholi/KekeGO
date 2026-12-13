@@ -40,61 +40,24 @@ returns jsonb language plpgsql security definer set search_path = pg_catalog, pu
 declare
   actor uuid := auth.uid();
   administrator boolean := auth.jwt()->'app_metadata'->'kekego_admin' = 'true'::jsonb;
-  stops jsonb := $zones${
-  "Lafia": [
-    "Lafia Modern Market",
-    "Lafia City Gate",
-    "DASH Hospital",
-    "Federal University Lafia",
-    "Lafia Motor Park",
-    "Shabu Junction"
-  ],
-  "Keffi": [
-    "Keffi Main Market",
-    "NSUK Main Gate",
-    "Keffi Roundabout",
-    "Federal Medical Centre",
-    "Angwan Lambu"
-  ],
-  "Karu": [
-    "Mararaba Market",
-    "Ado Junction",
-    "New Karu Market",
-    "Masaka Market",
-    "One Man Village"
-  ],
-  "Akwanga": [
-    "Akwanga Market",
-    "Akwanga Roundabout",
-    "College of Education",
-    "Akwanga Motor Park"
-  ],
-  "Kubwa": [
-    "Kubwa Village Market",
-    "Kubwa General Hospital",
-    "Phase 4 Gate",
-    "Kubwa Train Station",
-    "Arab Road Junction"
-  ],
-  "Bwari": [
-    "Bwari Market",
-    "Bwari Motor Park",
-    "Nigerian Law School",
-    "Bwari General Hospital"
-  ],
-  "Gwagwalada": [
-    "Gwagwalada Market",
-    "University Teaching Hospital",
-    "Phase 3 Junction",
-    "Gwagwalada Motor Park"
-  ],
-  "Lugbe": [
-    "Lugbe Market",
-    "Federal Housing Gate",
-    "Lugbe Zone 5",
-    "Lugbe Police Station"
-  ]
-}$zones$::jsonb -> (payload->>'zone');
+  stops jsonb := case payload->>'zone'
+    when 'Lafia' then jsonb_build_array(
+      'Lafia Modern Market', 'Lafia City Gate', 'DASH Hospital', 'Federal University Lafia', 'Lafia Motor Park', 'Shabu Junction')
+    when 'Keffi' then jsonb_build_array(
+      'Keffi Main Market', 'NSUK Main Gate', 'Keffi Roundabout', 'Federal Medical Centre', 'Angwan Lambu')
+    when 'Karu' then jsonb_build_array(
+      'Mararaba Market', 'Ado Junction', 'New Karu Market', 'Masaka Market', 'One Man Village')
+    when 'Akwanga' then jsonb_build_array(
+      'Akwanga Market', 'Akwanga Roundabout', 'College of Education', 'Akwanga Motor Park')
+    when 'Kubwa' then jsonb_build_array(
+      'Kubwa Village Market', 'Kubwa General Hospital', 'Phase 4 Gate', 'Kubwa Train Station', 'Arab Road Junction')
+    when 'Bwari' then jsonb_build_array(
+      'Bwari Market', 'Bwari Motor Park', 'Nigerian Law School', 'Bwari General Hospital')
+    when 'Gwagwalada' then jsonb_build_array(
+      'Gwagwalada Market', 'University Teaching Hospital', 'Phase 3 Junction', 'Gwagwalada Motor Park')
+    when 'Lugbe' then jsonb_build_array(
+      'Lugbe Market', 'Federal Housing Gate', 'Lugbe Zone 5', 'Lugbe Police Station')
+  end;
   op text := payload->>'action';
   driving boolean := coalesce(payload->>'mode'='driver',false);
   person kekego_drivers;
