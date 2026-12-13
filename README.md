@@ -6,11 +6,24 @@
 
 Use one Vercel project for the rider page, driver dashboard and booking API. Import the repository with the **Next.js** preset, Node 24, and the repository root (`.`) as Root Directory. Clear dashboard overrides for install, build and output so Vercel uses `vercel.json`. The web build runs `pnpm run build:web`, compiles the shared packages and emits `apps/admin/.next`. The full monorepo build additionally requires Prisma generation for the independent API.
 
-For bookings, create a Turso database and add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as server-side Vercel environment variables. Configure `KEKE_DRIVERS` as described below. Use separate databases for preview and production and redeploy after changing variables. The first request creates the trip tables. Existing local rides stay in the local SQLite file unless migrated separately.
+### Supabase booking setup
 
-Verify the home page and `/driver`. A JSON POST to `/api/trips` with body `{"action":"refresh"}` should return HTTP 200 with history and offers. A 503 indicates missing or unavailable trip storage. The separate operations dashboard also requires `NEXT_PUBLIC_API_URL` pointing to the deployed Fastify service.
+1. Run [the booking migration](supabase/migrations/20261213000100_kekego.sql) in the Supabase SQL Editor. It creates the KekeGO tables, row-level security and the authenticated dispatch function. Existing SQLite or Turso records require a separate migration.
+2. Enable email and password under Supabase Authentication. Set the Site URL to the deployed HTTPS origin and allow the rider and driver confirmation redirects at `/`, `/passenger` and `/driver`.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel before building, then redeploy. For local development use `apps/admin/.env.local`. The signed session identifies each user. No privileged key is needed. Use separate databases for tests and production.
+4. Register the dispatcher at `/driver`. Promote only a trusted account using its UUID from Supabase Authentication in the SQL Editor. Replace the placeholder below and verify exactly one row was updated.
 
-## Web booking pilot
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"kekego_admin":true}'::jsonb
+where id = 'YOUR-DISPATCHER-UUID'::uuid;
+```
+
+Sign out and back in to refresh the administrator claim. Open **Review drivers** on `/driver` to approve or reject applications. A dispatcher cannot approve their own application. Riders choose stops at `/` and sign in to confirm. Drivers see their cash earnings in **My trips**. The booking pages refresh every 3.5 seconds. Keep the zone list and flat fare in the migration in sync with `apps/admin/src/lib/trips.ts` when changing prices or stops.
+
+When both Supabase variables are absent, existing installations can still use local SQLite or the legacy `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `KEKE_DRIVERS` settings. The independent operations dashboard uses `NEXT_PUBLIC_API_URL` for Fastify.
+
+## Local pilot without Supabase
 
 Use Node 24 and pnpm 10.33.0. From the repository root run:
 

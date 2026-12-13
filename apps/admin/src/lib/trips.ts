@@ -112,6 +112,15 @@ export type Trip = {
   pin?: string;
 };
 export type Dashboard = {
+  approval?: "pending" | "approved" | "rejected";
+  earnings?: number;
+  applications?: {
+    id: string;
+    name: string;
+    phone: string;
+    zone: string;
+    plate: string;
+  }[];
   active?: Trip;
   history: Trip[];
   offers: Trip[];

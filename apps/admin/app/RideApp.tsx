@@ -21,6 +21,7 @@ import {
   type Dashboard,
   type Trip,
 } from "../src/lib/trips";
+import { auth, useAccount, Login, DriverApplication } from "./BookingAccount";
 import "./ride.css";
 
 function Route({ trip }: { trip: Trip }) {
@@ -36,7 +37,34 @@ function Route({ trip }: { trip: Trip }) {
 }
 
 export default function RideApp({ driving = false }: { driving?: boolean }) {
+  const account = useAccount();
+  return (
+    <Booking key={account ?? "guest"} driving={driving} account={account} />
+  );
+}
+
+function Booking({
+  driving,
+  account,
+}: {
+  driving: boolean;
+  account?: string | null;
+}) {
   const [view, setView] = useState("ride");
+  useEffect(() => {
+    if (!account || driving) return;
+    const saved = sessionStorage.getItem("keke-selection");
+    if (!saved) return;
+    sessionStorage.removeItem("keke-selection");
+    const [area, from, to] = saved.split("|");
+    const selected = zones.find((z) => z.name === area);
+    if (selected?.stops.includes(from) && selected.stops.includes(to)) {
+      setZone(selected);
+      setPickup(from);
+      setDestination(to);
+      setView("quote");
+    }
+  }, [account, driving]);
   const [menu, setMenu] = useState(false);
   const [zone, setZone] = useState(zones[0]);
   const [pickup, setPickup] = useState("");
@@ -73,9 +101,16 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
       setError("");
     }
     try {
+      const token = auth
+        ? (await auth.getSession()).data.session?.access_token
+        : undefined;
+      if (auth && !token) return;
       const response = await fetch("/api/trips", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
         body: JSON.stringify({
           mode: driving ? "driver" : "rider",
           online,
@@ -111,10 +146,11 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
     refresh.current = send;
   });
   useEffect(() => {
+    if (auth && !account) return;
     void refresh.current("refresh");
     const timer = setInterval(() => void refresh.current("refresh"), 3500);
     return () => clearInterval(timer);
-  }, [online]);
+  }, [online, account]);
   function stopInput(start: boolean) {
     const value = start ? pickup : destination;
     return (
@@ -172,7 +208,39 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
               Pay the quoted fare at drop-off. For an emergency, call{" "}
               <a href="tel:112">112</a>.
             </p>
-            <p>Drivers need an access code from their dispatcher.</p>
+            <p>
+              {auth
+                ? "Drivers must apply and be approved before accepting rides."
+                : "Drivers need an access code from their dispatcher."}
+            </p>
+          </div>
+        </>
+      );
+    if (auth && !account && (driving || view === "history" || view === "quote"))
+      return account === undefined ? <p>Checking session…</p> : <Login />;
+    if (view === "review" && data.applications)
+      return (
+        <>
+          <h1>Driver reviews</h1>
+          {!data.applications.length && <p>No pending applications.</p>}
+          <div className="list">
+            {data.applications.map((d) => (
+              <article key={d.id}>
+                <strong>
+                  {d.name} · {d.plate}
+                </strong>
+                <span>
+                  {d.zone} · {d.phone}
+                </span>
+                {actionButton("Approve driver", "approve", { id: d.id })}
+                <button
+                  disabled={busy}
+                  onClick={() => send("reject", { id: d.id })}
+                >
+                  Reject application
+                </button>
+              </article>
+            ))}
           </div>
         </>
       );
@@ -180,9 +248,10 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
       return (
         <>
           <h1>My trips</h1>
-          {!data.history.length && (
-            <p>Your past trips will appear here on this device.</p>
+          {data.earnings !== undefined && (
+            <p>Total cash fares · {money(data.earnings)}</p>
           )}
+          {!data.history.length && <p>Your past trips will appear here.</p>}
           <div className="list">
             {data.history.map((t) => (
               <article key={t.id}>
@@ -288,6 +357,10 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
       );
     }
     if (driving) {
+      if (auth && !data.driver)
+        return (
+          <DriverApplication approval={data.approval} send={send} busy={busy} />
+        );
       if (!data.driver)
         return (
           <>
@@ -335,14 +408,16 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
                 ))}
               </div>
             ))}
-          <button
-            onClick={() => {
-              setOnline(false);
-              send("signout");
-            }}
-          >
-            Sign out
-          </button>
+          {!auth && (
+            <button
+              onClick={() => {
+                setOnline(false);
+                send("signout");
+              }}
+            >
+              Sign out
+            </button>
+          )}
         </>
       );
     }
@@ -428,6 +503,11 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (auth && !account)
+              sessionStorage.setItem(
+                "keke-selection",
+                [zone.name, pickup, destination].join("|"),
+              );
             navigate("quote");
           }}
         >
@@ -505,7 +585,20 @@ export default function RideApp({ driving = false }: { driving?: boolean }) {
       <main>
         <section>
           <div className="panel">
+            {data.applications && view !== "review" && (
+              <button className="back" onClick={() => navigate("review")}>
+                Review drivers ({data.applications.length})
+              </button>
+            )}
             {panel()}
+            {auth && account && (
+              <button
+                className="back"
+                onClick={() => auth?.signOut({ scope: "local" })}
+              >
+                Sign out
+              </button>
+            )}
             {(error || offline) && (
               <p role="alert">
                 {offline ? "Connection lost. Retrying…" : error}

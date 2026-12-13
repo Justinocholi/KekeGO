@@ -1,3 +1,4 @@
+import { supabaseTrips } from "./supabase";
 import { NextRequest, NextResponse } from "next/server";
 import { randomInt, randomUUID, createHash } from "node:crypto";
 import {
@@ -51,6 +52,11 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body || typeof body.action !== "string")
     return failure("Invalid request");
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  )
+    return supabaseTrips(req, body);
   const { action, id, zone, pickup, destination } = body;
   const drivers: Driver[] = JSON.parse(process.env.KEKE_DRIVERS || "[]");
   const driving = body.mode === "driver";
