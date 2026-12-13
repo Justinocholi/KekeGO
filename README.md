@@ -8,7 +8,7 @@ Use one Vercel project for the rider page, driver dashboard and booking API. Imp
 
 ### Supabase booking setup
 
-1. Run [the booking migration](supabase/migrations/20261213000100_kekego.sql) in the Supabase SQL Editor. It creates the KekeGO tables, row-level security and the authenticated dispatch function. Existing SQLite or Turso records require a separate migration.
+1. Apply [the complete booking migration](supabase/migrations/20261213000100_kekego.sql) once. In a trusted Node 24 terminal with the two public variables below and a temporary Supabase personal access token in `SUPABASE_ACCESS_TOKEN`, run `node scripts/setup-supabase.mjs` from the repository root. It sends the entire file in one request and verifies access controls. Revoke the temporary token afterwards. Alternatively, open a blank Supabase SQL Editor query, paste the whole file, then select all text from `begin;` through `commit;` before clicking Run. It creates the KekeGO tables, row-level security and the authenticated dispatch function. Existing SQLite or Turso records require a separate migration.
 2. Enable email and password under Supabase Authentication. Set the Site URL to the deployed HTTPS origin and allow the rider and driver confirmation redirects at `/`, `/passenger` and `/driver`.
 3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel before building, then redeploy. For local development use `apps/admin/.env.local`. The signed session identifies each user. No privileged key is needed. Use separate databases for tests and production.
 4. Register the dispatcher at `/driver`. Promote only a trusted account using its UUID from Supabase Authentication in the SQL Editor. Replace the placeholder below and verify exactly one row was updated.
